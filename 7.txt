@@ -1,0 +1,235 @@
+-- =========================================================
+-- ASSIGNMENT NO. 7
+-- DATABASE TRIGGERS
+-- =========================================================
+
+CREATE DATABASE IF NOT EXISTS LibraryDB;
+USE LibraryDB;
+
+-- =========================================================
+-- 1. CREATE TABLES
+-- =========================================================
+
+CREATE TABLE library(
+    B_id INT PRIMARY KEY,
+    Title VARCHAR(30),
+    Authors VARCHAR(30),
+    Edition INT,
+    no_of_c INT
+);
+
+CREATE TABLE lib_audit(
+    B_id INT,
+    Title VARCHAR(30),
+    Authors VARCHAR(30),
+    Edition INT,
+    no_of_c INT,
+    date_of_mod DATE,
+    type_of_op VARCHAR(20),
+    username VARCHAR(50)
+);
+
+CREATE TABLE transaction_table(
+    Trans_id INT PRIMARY KEY,
+    B_id INT,
+    I_R CHAR(1),
+    no_of_c INT,
+
+    FOREIGN KEY(B_id)
+    REFERENCES library(B_id)
+);
+
+-- =========================================================
+-- 2. INSERT RECORDS INTO LIBRARY
+-- =========================================================
+
+INSERT INTO library
+VALUES
+(1,'TOC','V.v Richard',2,4),
+(2,'CN','Forouzan',4,5),
+(3,'ISEE','Rahul De',3,5),
+(4,'DBMS','Silberschatz',3,2),
+(5,'SEPM','Pressman',5,6);
+
+SELECT * FROM library;
+
+-- =========================================================
+-- 3. TRIGGER FOR UPDATE AUDIT
+-- =========================================================
+
+DELIMITER $$
+
+CREATE TRIGGER trg_library_update
+AFTER UPDATE
+ON library
+FOR EACH ROW
+
+BEGIN
+
+    INSERT INTO lib_audit
+    VALUES(
+        OLD.B_id,
+        OLD.Title,
+        OLD.Authors,
+        OLD.Edition,
+        OLD.no_of_c,
+        CURDATE(),
+        'UPDATED',
+        CURRENT_USER()
+    );
+
+END $$
+
+DELIMITER ;
+
+-- =========================================================
+-- 4. UPDATE RECORD
+-- =========================================================
+
+UPDATE library
+SET Authors = 'Kapil-Mishra'
+WHERE B_id = 1;
+
+SELECT * FROM lib_audit;
+
+-- =========================================================
+-- 5. TRIGGER FOR DELETE AUDIT
+-- =========================================================
+
+DELIMITER $$
+
+CREATE TRIGGER trg_library_delete
+AFTER DELETE
+ON library
+FOR EACH ROW
+
+BEGIN
+
+    INSERT INTO lib_audit
+    VALUES(
+        OLD.B_id,
+        OLD.Title,
+        OLD.Authors,
+        OLD.Edition,
+        OLD.no_of_c,
+        CURDATE(),
+        'DELETED',
+        CURRENT_USER()
+    );
+
+END $$
+
+DELIMITER ;
+
+-- =========================================================
+-- 6. DELETE RECORD
+-- =========================================================
+
+DELETE FROM library
+WHERE B_id = 3;
+
+SELECT * FROM lib_audit;
+
+-- =========================================================
+-- 7. TRIGGER TO CHECK AVAILABLE COPIES
+-- =========================================================
+
+DELIMITER $$
+
+CREATE TRIGGER trg_check_copies
+BEFORE INSERT
+ON transaction_table
+FOR EACH ROW
+
+BEGIN
+
+    DECLARE available_copies INT;
+
+    IF NEW.I_R = 'I' THEN
+
+        SELECT no_of_c
+        INTO available_copies
+        FROM library
+        WHERE B_id = NEW.B_id;
+
+        IF NEW.no_of_c > available_copies THEN
+            SET NEW.no_of_c = available_copies;
+        END IF;
+
+    END IF;
+
+END $$
+
+DELIMITER ;
+
+-- =========================================================
+-- 8. TRIGGER TO UPDATE COPIES AFTER ISSUE/RETURN
+-- =========================================================
+
+DELIMITER $$
+
+CREATE TRIGGER trg_update_copies
+AFTER INSERT
+ON transaction_table
+FOR EACH ROW
+
+BEGIN
+
+    IF NEW.I_R = 'I' THEN
+
+        UPDATE library
+        SET no_of_c = no_of_c - NEW.no_of_c
+        WHERE B_id = NEW.B_id;
+
+    ELSEIF NEW.I_R = 'R' THEN
+
+        UPDATE library
+        SET no_of_c = no_of_c + NEW.no_of_c
+        WHERE B_id = NEW.B_id;
+
+    END IF;
+
+END $$
+
+DELIMITER ;
+
+-- =========================================================
+-- 9. INSERT ISSUE TRANSACTION
+-- Requested 7 copies but only 5 available
+-- Trigger will automatically issue only available copies
+-- =========================================================
+
+INSERT INTO transaction_table
+VALUES(10,2,'I',7);
+
+SELECT * FROM transaction_table;
+
+SELECT * FROM library;
+
+-- =========================================================
+-- 10. INSERT ANOTHER ISSUE TRANSACTION
+-- =========================================================
+
+INSERT INTO transaction_table
+VALUES(14,5,'I',3);
+
+SELECT * FROM transaction_table;
+
+SELECT * FROM library;
+
+-- =========================================================
+-- 11. INSERT RETURN TRANSACTION
+-- =========================================================
+
+INSERT INTO transaction_table
+VALUES(12,2,'R',3);
+
+SELECT * FROM transaction_table;
+
+SELECT * FROM library;
+
+-- =========================================================
+-- 12. DISPLAY AUDIT TABLE
+-- =========================================================
+
+SELECT * FROM lib_audit;

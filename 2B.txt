@@ -1,0 +1,297 @@
+-- =========================================================
+-- ASSIGNMENT NO. 2B
+-- MEDICAL DATABASE
+-- =========================================================
+
+CREATE DATABASE IF NOT EXISTS MedicalDB;
+USE MedicalDB;
+
+-- =========================================================
+-- 1. CREATE TABLES
+-- =========================================================
+
+-- Patient Table
+CREATE TABLE Patient(
+    pat_id VARCHAR(10) PRIMARY KEY,
+    pat_name VARCHAR(30),
+    DateOfAdmit DATE,
+    age INT,
+    city VARCHAR(30)
+);
+
+DESC Patient;
+
+-- Doctor Table
+CREATE TABLE Doctor(
+    doc_id VARCHAR(10) PRIMARY KEY,
+    doc_name VARCHAR(30),
+    qualification VARCHAR(20),
+    experience INT,
+    dept VARCHAR(30),
+    city VARCHAR(30),
+    salary DECIMAL(10,2)
+);
+
+DESC Doctor;
+
+-- Treats Table
+CREATE TABLE Treats(
+    doc_id VARCHAR(10),
+    pat_id VARCHAR(10),
+    disease VARCHAR(30),
+
+    FOREIGN KEY(doc_id)
+    REFERENCES Doctor(doc_id)
+    ON DELETE CASCADE,
+
+    FOREIGN KEY(pat_id)
+    REFERENCES Patient(pat_id)
+    ON DELETE CASCADE
+);
+
+DESC Treats;
+
+-- =========================================================
+-- 2. INSERT RECORDS
+-- =========================================================
+
+INSERT INTO Patient
+VALUES
+('a10','Aryan','2017-05-11',20,'Mumbai'),
+('c12','Amit','2017-07-21',39,'Bangalore'),
+('d13','Anita','2017-09-25',49,'Pune'),
+('p10','Sandesh','2016-07-21',28,'Pune'),
+('x15','Suyash','2017-04-17',29,'Delhi');
+
+SELECT * FROM Patient;
+
+INSERT INTO Doctor
+VALUES
+('e1','Suhas','MD',10,'Dental','Pune',70000),
+('r5','Yogesh','MD',8,'Dental','Delhi',40000),
+('s5','Mangesh','MBBS',25,'Cardiology','Bangalore',100000),
+('w8','Komal','MBBS',25,'Chemotherapy','Kolkata',45000),
+('y3','Shubham','MBBS',10,'Cardiology','Mumbai',60000);
+
+SELECT * FROM Doctor;
+
+INSERT INTO Treats
+VALUES
+('w8','p10','Cancer'),
+('w8','c12','Cancer'),
+('e1','d13','Toothache'),
+('s5','x15','Heart Attack'),
+('r5','a10','Cavities');
+
+SELECT * FROM Treats;
+
+-- =========================================================
+-- 3. Display all patient names between age 18 and 50
+-- =========================================================
+
+SELECT pat_name
+FROM Patient
+WHERE age BETWEEN 18 AND 50;
+
+-- =========================================================
+-- 4. Display doctors who are MD
+-- =========================================================
+
+SELECT doc_name
+FROM Doctor
+WHERE qualification = 'MD';
+
+-- =========================================================
+-- 5. Display doctors whose experience > 20 years
+-- =========================================================
+
+SELECT doc_name
+FROM Doctor
+WHERE experience > 20;
+
+-- =========================================================
+-- 6. Display patient names suffering from Cancer
+-- =========================================================
+
+SELECT p.pat_name
+FROM Patient p
+JOIN Treats t
+ON p.pat_id = t.pat_id
+WHERE t.disease = 'Cancer';
+
+-- =========================================================
+-- 7. Display patient and doctor treating Cancer
+-- =========================================================
+
+SELECT p.pat_name,
+       d.doc_name
+FROM Patient p
+JOIN Treats t
+ON p.pat_id = t.pat_id
+JOIN Doctor d
+ON d.doc_id = t.doc_id
+WHERE t.disease = 'Cancer';
+
+-- =========================================================
+-- 8. Names starting with 'A'
+-- =========================================================
+
+SELECT pat_name
+FROM Patient
+WHERE pat_name LIKE 'A%';
+
+-- =========================================================
+-- 9. Names ending with 'a'
+-- =========================================================
+
+SELECT pat_name
+FROM Patient
+WHERE pat_name LIKE '%a';
+
+-- =========================================================
+-- 10. Names having exactly 5 letters
+-- =========================================================
+
+SELECT pat_name
+FROM Patient
+WHERE pat_name LIKE '_____';
+
+-- =========================================================
+-- 11. Delete patient with patient_id = 'p10'
+-- ON DELETE CASCADE will delete related Treats record
+-- =========================================================
+
+DELETE FROM Patient
+WHERE pat_id = 'p10';
+
+SELECT * FROM Patient;
+SELECT * FROM Treats;
+
+-- =========================================================
+-- 12. Remove doctor Suhas
+-- =========================================================
+
+DELETE FROM Doctor
+WHERE doc_name = 'Suhas';
+
+SELECT * FROM Doctor;
+SELECT * FROM Treats;
+
+-- =========================================================
+-- 13. Change qualification of Shubham
+-- =========================================================
+
+UPDATE Doctor
+SET qualification = 'MD'
+WHERE doc_name = 'Shubham';
+
+SELECT * FROM Doctor;
+
+-- =========================================================
+-- 14. Salary Increment
+-- 5% for Dental
+-- 10% for Cardiology
+-- =========================================================
+
+UPDATE Doctor
+SET salary =
+CASE
+    WHEN dept = 'Dental'
+        THEN salary + salary * 0.05
+
+    WHEN dept = 'Cardiology'
+        THEN salary + salary * 0.10
+
+    ELSE salary
+END;
+
+SELECT * FROM Doctor;
+
+-- =========================================================
+-- 15. Department wise total salary
+-- =========================================================
+
+SELECT dept,
+       SUM(salary) AS total_salary
+FROM Doctor
+GROUP BY dept;
+
+-- =========================================================
+-- 16. Department having highest average salary
+-- =========================================================
+
+SELECT dept,
+       AVG(salary) AS avg_salary
+FROM Doctor
+GROUP BY dept
+HAVING AVG(salary) >= ALL
+(
+    SELECT AVG(salary)
+    FROM Doctor
+    GROUP BY dept
+);
+
+-- =========================================================
+-- 17. Average salary of Dental department
+-- =========================================================
+
+SELECT AVG(salary) AS avg_salary
+FROM Doctor
+WHERE dept = 'Dental';
+
+-- =========================================================
+-- 18. Departments where avg salary > 50000
+-- =========================================================
+
+SELECT dept
+FROM Doctor
+GROUP BY dept
+HAVING AVG(salary) > 50000;
+
+-- =========================================================
+-- 19. Count total doctors
+-- =========================================================
+
+SELECT COUNT(*) AS total_doctors
+FROM Doctor;
+
+-- =========================================================
+-- 20. Count doctors who treated patients
+-- =========================================================
+
+SELECT COUNT(DISTINCT doc_id) AS treated_doctors
+FROM Treats;
+
+-- =========================================================
+-- 21. Cities where either doctor or patient lives
+-- =========================================================
+
+SELECT city
+FROM Doctor
+
+UNION
+
+SELECT city
+FROM Patient;
+
+-- =========================================================
+-- 22. Cities where both doctor and patient live
+-- =========================================================
+
+SELECT DISTINCT d.city
+FROM Doctor d
+JOIN Patient p
+ON d.city = p.city;
+
+-- =========================================================
+-- 23. Doctors who have not treated any patient
+-- =========================================================
+
+SELECT doc_name,
+       doc_id
+FROM Doctor
+WHERE doc_id NOT IN
+(
+    SELECT DISTINCT doc_id
+    FROM Treats
+);

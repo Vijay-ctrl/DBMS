@@ -1,0 +1,433 @@
+// =========================================================
+// ASSIGNMENT : AGGREGATION AND INDEXING IN MONGODB
+// ORDERS COLLECTION
+// =========================================================
+
+
+// =========================================================
+// 1. CREATE / USE DATABASE
+// =========================================================
+
+use OrderDB
+
+
+// =========================================================
+// 2. INSERT DOCUMENTS INTO orders COLLECTION
+// =========================================================
+
+db.orders.insertMany([
+{
+    Order_id : 1,
+    Cust_id : "A1",
+    Cust_name : "Aryan",
+
+    Phone_no : [
+        9890151243,
+        8806048721
+    ],
+
+    Email_id : "aryan@gmail.com",
+
+    Item_name : "Laptop",
+    DtOfOrder : ISODate("2017-06-12T00:00:00Z"),
+
+    Qty : 2,
+    Amt : 90000,
+    Status : "D"
+},
+
+{
+    Order_id : 2,
+    Cust_id : "A2",
+    Cust_name : "Bob",
+
+    Phone_no : [
+        9876543210
+    ],
+
+    Item_name : "Mobile",
+    DtOfOrder : ISODate("2017-06-12T00:00:00Z"),
+
+    Qty : 1,
+    Amt : 25000,
+    Status : "P"
+},
+
+{
+    Order_id : 3,
+    Cust_id : "A3",
+    Cust_name : "Carol",
+
+    Phone_no : [
+        9123456780,
+        9988776655
+    ],
+
+    Email_id : "carol@gmail.com",
+
+    Item_name : "Laptop",
+    DtOfOrder : ISODate("2017-06-13T00:00:00Z"),
+
+    Qty : 1,
+    Amt : 45000,
+    Status : "D"
+},
+
+{
+    Order_id : 4,
+    Cust_id : "A1",
+    Cust_name : "Aryan",
+
+    Phone_no : [
+        9890151243
+    ],
+
+    Email_id : "aryan@gmail.com",
+
+    Item_name : "Mouse",
+    DtOfOrder : ISODate("2017-06-14T00:00:00Z"),
+
+    Qty : 3,
+    Amt : 3000,
+    Status : "P"
+},
+
+{
+    Order_id : 5,
+    Cust_id : "A4",
+    Cust_name : "David",
+
+    Phone_no : [
+        7777777777,
+        8888888888
+    ],
+
+    Item_name : "Keyboard",
+    DtOfOrder : ISODate("2017-06-14T00:00:00Z"),
+
+    Qty : 2,
+    Amt : 4000,
+    Status : "D"
+}
+])
+
+
+// =========================================================
+// 3. DISPLAY DOCUMENTS
+// =========================================================
+
+db.orders.find().pretty()
+
+
+// =========================================================
+// 4. CREATE SIMPLE INDEXES
+// =========================================================
+
+db.orders.createIndex({ Cust_id : 1 })
+
+db.orders.createIndex({ Item_name : 1 })
+
+
+// =========================================================
+// TRY DUPLICATE ENTRY
+// (Allowed because simple index is NOT unique)
+// =========================================================
+
+db.orders.insertOne({
+    Order_id : 6,
+    Cust_id : "A1",
+    Cust_name : "Aryan",
+
+    Phone_no : [9999999999],
+
+    Item_name : "Laptop",
+
+    DtOfOrder : ISODate("2017-06-15T00:00:00Z"),
+
+    Qty : 1,
+    Amt : 50000,
+    Status : "D"
+})
+
+
+// =========================================================
+// 5. CREATE UNIQUE INDEX ON Order_id
+// =========================================================
+
+db.orders.createIndex(
+    { Order_id : 1 },
+    { unique : true }
+)
+
+
+// =========================================================
+// TRY DUPLICATE Order_id
+// (This will generate duplicate key error)
+// =========================================================
+
+db.orders.insertOne({
+    Order_id : 1,
+    Cust_id : "A9",
+    Cust_name : "Test",
+
+    Phone_no : [1234567890],
+
+    Item_name : "Tablet",
+
+    DtOfOrder : ISODate("2017-06-15T00:00:00Z"),
+
+    Qty : 1,
+    Amt : 10000,
+    Status : "P"
+})
+
+
+// =========================================================
+// 6. CREATE MULTIKEY INDEX ON Phone_no
+// =========================================================
+
+db.orders.createIndex({ Phone_no : 1 })
+
+
+// =========================================================
+// FIND CUSTOMERS HAVING 2 PHONE NUMBERS
+// =========================================================
+
+db.orders.find({
+    "Phone_no.1" : { $exists : true }
+}).pretty()
+
+
+// =========================================================
+// 7. CREATE SPARSE INDEX ON Email_id
+// =========================================================
+
+db.orders.createIndex(
+    { Email_id : 1 },
+    { sparse : true }
+)
+
+
+// =========================================================
+// FIND DOCUMENTS BEFORE USING INDEX
+// =========================================================
+
+db.orders.find({
+    Email_id : { $exists : true }
+})
+
+
+// =========================================================
+// SHOW QUERY EXECUTION DETAILS
+// =========================================================
+
+db.orders.find({
+    Email_id : { $exists : true }
+}).explain("executionStats")
+
+
+// =========================================================
+// 8. DISPLAY ALL INDEXES
+// =========================================================
+
+db.orders.getIndexes()
+
+
+// =========================================================
+// DISPLAY INDEX SIZE
+// =========================================================
+
+db.orders.totalIndexSize()
+
+
+// =========================================================
+// 9. DELETE ALL INDEXES
+// =========================================================
+
+db.orders.dropIndexes()
+
+
+// =========================================================
+// 10(A). TOTAL NUMBER OF ORDERS
+// =========================================================
+
+db.orders.countDocuments()
+
+
+// =========================================================
+// 10(B). TOTAL PENDING ORDERS
+// =========================================================
+
+db.orders.countDocuments({
+    Status : "P"
+})
+
+
+// =========================================================
+// 11. DISPLAY DISTINCT CUSTOMER NAMES
+// =========================================================
+
+db.orders.distinct("Cust_name")
+
+
+// =========================================================
+// 12. SORT DOCUMENTS BASED ON AMOUNT
+// =========================================================
+
+// Ascending Order
+
+db.orders.find().sort({
+    Amt : 1
+})
+
+
+// Descending Order
+
+db.orders.find().sort({
+    Amt : -1
+})
+
+
+// =========================================================
+// 13. NUMBER OF ORDERS PLACED BY EACH CUSTOMER
+// =========================================================
+
+db.orders.aggregate([
+{
+    $group : {
+        _id : "$Cust_name",
+        TotalOrders : { $sum : 1 }
+    }
+}
+])
+
+
+// =========================================================
+// 14. CUSTOMER IDs WITH TOTAL PENDING AMOUNT
+// DESCENDING ORDER
+// =========================================================
+
+db.orders.aggregate([
+{
+    $match : {
+        Status : "P"
+    }
+},
+
+{
+    $group : {
+        _id : "$Cust_id",
+        TotalPendingAmount : { $sum : "$Amt" }
+    }
+},
+
+{
+    $sort : {
+        TotalPendingAmount : -1
+    }
+}
+])
+
+
+// =========================================================
+// 15. CUSTOMER IDs IN ASCENDING ORDER
+// WITH TOTAL DELIVERED ORDER AMOUNT
+// =========================================================
+
+db.orders.aggregate([
+{
+    $match : {
+        Status : "D"
+    }
+},
+
+{
+    $group : {
+        _id : "$Cust_id",
+        TotalDeliveredAmount : { $sum : "$Amt" }
+    }
+},
+
+{
+    $sort : {
+        _id : 1
+    }
+}
+])
+
+
+// =========================================================
+// 16. TOP THREE SELLING ITEMS
+// =========================================================
+
+db.orders.aggregate([
+{
+    $group : {
+        _id : "$Item_name",
+        TotalQtySold : { $sum : "$Qty" }
+    }
+},
+
+{
+    $sort : {
+        TotalQtySold : -1
+    }
+},
+
+{
+    $limit : 3
+}
+])
+
+
+// =========================================================
+// 17. DATE ON WHICH MAXIMUM ORDERS WERE RECEIVED
+// =========================================================
+
+db.orders.aggregate([
+{
+    $group : {
+        _id : "$DtOfOrder",
+        TotalOrders : { $sum : 1 }
+    }
+},
+
+{
+    $sort : {
+        TotalOrders : -1
+    }
+},
+
+{
+    $limit : 1
+}
+])
+
+
+// =========================================================
+// 18. CUSTOMER WHO PLACED MAXIMUM ORDERS
+// =========================================================
+
+db.orders.aggregate([
+{
+    $group : {
+        _id : "$Cust_name",
+        TotalOrders : { $sum : 1 }
+    }
+},
+
+{
+    $sort : {
+        TotalOrders : -1
+    }
+},
+
+{
+    $limit : 1
+}
+])
+
+
+// =========================================================
+// END OF ASSIGNMENT
+// =========================================================

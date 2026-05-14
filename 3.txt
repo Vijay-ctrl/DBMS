@@ -1,0 +1,330 @@
+-- =========================================================
+-- ASSIGNMENT NO. 3
+-- BANK DATABASE
+-- =========================================================
+
+CREATE DATABASE IF NOT EXISTS BankDB;
+USE BankDB;
+
+-- =========================================================
+-- 1. CREATE TABLES
+-- =========================================================
+
+-- Branch Master Table
+CREATE TABLE Branchmaster(
+    branch_id INT PRIMARY KEY,
+    branch_name VARCHAR(30)
+);
+
+DESC Branchmaster;
+
+-- Employee Master Table
+CREATE TABLE Empmaster(
+    emp_id INT PRIMARY KEY,
+    emp_name VARCHAR(30),
+    branch_id INT,
+    salary DECIMAL(10,2),
+    dept VARCHAR(30),
+    manager_id INT,
+
+    FOREIGN KEY(branch_id)
+    REFERENCES Branchmaster(branch_id),
+
+    FOREIGN KEY(manager_id)
+    REFERENCES Empmaster(emp_id)
+);
+
+DESC Empmaster;
+
+-- Contact Details Table
+CREATE TABLE Contactdetails(
+    emp_id INT,
+    email_id VARCHAR(50),
+    phone_no VARCHAR(15),
+
+    FOREIGN KEY(emp_id)
+    REFERENCES Empmaster(emp_id)
+    ON DELETE SET NULL
+);
+
+DESC Contactdetails;
+
+-- Employee Address Details Table
+CREATE TABLE Empaddressdetails(
+    emp_id INT,
+    street VARCHAR(50),
+    city VARCHAR(30),
+    state VARCHAR(30),
+
+    FOREIGN KEY(emp_id)
+    REFERENCES Empmaster(emp_id)
+    ON DELETE CASCADE
+);
+
+DESC Empaddressdetails;
+
+-- Branch Address Table
+CREATE TABLE Branchaddress(
+    branch_id INT,
+    city VARCHAR(30),
+    state VARCHAR(30),
+
+    FOREIGN KEY(branch_id)
+    REFERENCES Branchmaster(branch_id)
+);
+
+DESC Branchaddress;
+
+-- =========================================================
+-- 2. INSERT RECORDS
+-- =========================================================
+
+INSERT INTO Branchmaster
+VALUES
+(1,'Vadgaon'),
+(2,'Park street'),
+(3,'Panvel'),
+(4,'Pimpri'),
+(5,'Model colony');
+
+SELECT * FROM Branchmaster;
+
+INSERT INTO Empmaster
+VALUES
+(10,'Aryan',2,40000,'Manager',NULL),
+(11,'Kiran',4,20000,'Admin',10),
+(12,'Carol',1,60000,'Assistant',10),
+(13,'Peter',3,120000,'Senior',10),
+(14,'Bob',5,110000,'HR',10);
+
+SELECT * FROM Empmaster;
+
+INSERT INTO Contactdetails
+VALUES
+(11,'kiran@gmail.com','9890154761'),
+(10,'aryan@gmail.com','8806058754'),
+(13,'peter@hotmail.com','9373203456');
+
+SELECT * FROM Contactdetails;
+
+INSERT INTO Branchaddress
+VALUES
+(1,'Pune','Maharashtra'),
+(2,'Kolkata','West Bengal'),
+(3,'Mumbai','Maharashtra'),
+(4,'Bangalore','Karnataka'),
+(5,'Cuttack','Orissa');
+
+SELECT * FROM Branchaddress;
+
+INSERT INTO Empaddressdetails
+VALUES
+(10,'Vadgaon','Pune','Maharashtra'),
+(11,'Link Road','Mumbai','Maharashtra'),
+(12,'Park Street','Kolkata','West Bengal'),
+(13,'Roha','Bangalore','Karnataka'),
+(14,'Street Road','Cuttack','Orissa');
+
+SELECT * FROM Empaddressdetails;
+
+-- =========================================================
+-- 3. Employee Details Along With Branch Name
+-- =========================================================
+
+SELECT e.emp_id,
+       e.emp_name,
+       b.branch_name
+FROM Empmaster e
+INNER JOIN Branchmaster b
+ON e.branch_id = b.branch_id
+ORDER BY e.emp_id;
+
+-- =========================================================
+-- 4. Employees From Admin Department
+-- =========================================================
+
+SELECT e.emp_name,
+       e.dept,
+       b.branch_name
+FROM Empmaster e
+JOIN Branchmaster b
+ON e.branch_id = b.branch_id
+WHERE e.dept = 'Admin';
+
+-- =========================================================
+-- 5. Employee Name, Phone Number and City
+-- =========================================================
+
+SELECT e.emp_name,
+       c.phone_no,
+       a.city
+FROM Empmaster e
+INNER JOIN Empaddressdetails a
+ON e.emp_id = a.emp_id
+INNER JOIN Contactdetails c
+ON e.emp_id = c.emp_id;
+
+-- =========================================================
+-- 6. Employee Name With Contact Details (If Any)
+-- =========================================================
+
+SELECT e.emp_name,
+       c.email_id,
+       c.phone_no
+FROM Empmaster e
+LEFT JOIN Contactdetails c
+ON e.emp_id = c.emp_id;
+
+-- =========================================================
+-- 7. Employee Contact Details Even If Employee Left
+-- =========================================================
+
+DELETE FROM Empmaster
+WHERE emp_id = 12;
+
+DELETE FROM Empmaster
+WHERE emp_id = 13;
+
+SELECT * FROM Empmaster;
+
+SELECT e.emp_name,
+       c.email_id,
+       c.phone_no
+FROM Empmaster e
+RIGHT JOIN Contactdetails c
+ON e.emp_id = c.emp_id;
+
+-- =========================================================
+-- 8. Employee Name and Their Manager Name
+-- =========================================================
+
+SELECT e1.emp_name AS Employee,
+       e2.emp_name AS Manager
+FROM Empmaster e1
+JOIN Empmaster e2
+ON e1.manager_id = e2.emp_id;
+
+-- =========================================================
+-- 9. Employee Details Along With Branch Name
+-- Using NATURAL JOIN
+-- =========================================================
+
+SELECT emp_name,
+       dept,
+       branch_name,
+       salary
+FROM Branchmaster
+NATURAL JOIN Empmaster;
+
+-- =========================================================
+-- 10. Employees Working At Vadgaon Branch
+-- =========================================================
+
+SELECT e.emp_id,
+       e.emp_name,
+       a.city
+FROM Empmaster e
+JOIN Branchmaster b
+ON e.branch_id = b.branch_id
+JOIN Empaddressdetails a
+ON e.emp_id = a.emp_id
+WHERE b.branch_name = 'Vadgaon';
+
+-- =========================================================
+-- 11. Employees At Vadgaon Branch
+-- With Salary > 10000
+-- =========================================================
+
+SELECT e.emp_name,
+       a.street,
+       a.city,
+       e.salary
+FROM Empmaster e
+JOIN Empaddressdetails a
+ON e.emp_id = a.emp_id
+WHERE e.emp_id IN
+(
+    SELECT c.emp_id
+    FROM Empmaster c
+    JOIN Branchmaster b
+    ON c.branch_id = b.branch_id
+    WHERE b.branch_name = 'Vadgaon'
+    AND c.salary > 10000
+);
+
+-- =========================================================
+-- 12. Employees Who Live And Work In Same City
+-- =========================================================
+
+SELECT e.emp_name
+FROM Empmaster e
+JOIN Empaddressdetails a
+ON e.emp_id = a.emp_id
+JOIN Branchaddress ba
+ON e.branch_id = ba.branch_id
+WHERE a.city = ba.city;
+
+-- =========================================================
+-- 13. Employees Whose Salary Is Greater Than
+-- Everyone Working At Vadgaon Branch
+-- =========================================================
+
+SELECT emp_name
+FROM Empmaster
+WHERE salary > ALL
+(
+    SELECT e.salary
+    FROM Empmaster e
+    JOIN Branchmaster b
+    ON e.branch_id = b.branch_id
+    WHERE b.branch_name = 'Vadgaon'
+);
+
+-- =========================================================
+-- 14. Create View For Total Employees At Each Branch
+-- =========================================================
+
+CREATE VIEW TotEmp AS
+SELECT b.branch_name,
+       COUNT(e.emp_id) AS TotalEmployees
+FROM Empmaster e
+JOIN Branchmaster b
+ON e.branch_id = b.branch_id
+GROUP BY b.branch_name;
+
+SELECT * FROM TotEmp;
+
+-- =========================================================
+-- 15. Branch Names Where Salary > 100000
+-- =========================================================
+
+SELECT DISTINCT b.branch_name
+FROM Empmaster e
+JOIN Branchmaster b
+ON e.branch_id = b.branch_id
+WHERE e.salary > 100000;
+
+-- =========================================================
+-- 16. View For Avg Salary And Total Salary
+-- =========================================================
+
+CREATE VIEW EmpSalaryView AS
+SELECT b.branch_name,
+       AVG(e.salary) AS avg_salary,
+       SUM(e.salary) AS total_salary
+FROM Empmaster e
+JOIN Branchmaster b
+ON e.branch_id = b.branch_id
+GROUP BY b.branch_name;
+
+SELECT * FROM EmpSalaryView;
+
+-- =========================================================
+-- 17. Employees Who Do Not Work At Vadgaon Branch
+-- =========================================================
+
+SELECT e.emp_name
+FROM Empmaster e
+JOIN Branchmaster b
+ON e.branch_id = b.branch_id
+WHERE b.branch_name <> 'Vadgaon';

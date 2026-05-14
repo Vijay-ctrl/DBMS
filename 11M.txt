@@ -1,0 +1,303 @@
+// =========================================================
+// MONGODB DATABASE CONNECTIVITY USING NODE.JS + EXPRESS
+// CRUD OPERATIONS (ADD, DELETE, UPDATE, DISPLAY)
+// =========================================================
+
+
+// =========================================================
+// STEP 1 : INSTALL REQUIRED PACKAGES
+// =========================================================
+
+// Run these commands in terminal
+
+// npm init -y
+// npm install express mongoose body-parser ejs
+
+
+// =========================================================
+// STEP 2 : CREATE FILE -> app.js
+// =========================================================
+
+const express = require("express");
+const mongoose = require("mongoose");
+const bodyParser = require("body-parser");
+
+const app = express();
+
+
+// =========================================================
+// MIDDLEWARE
+// =========================================================
+
+app.use(bodyParser.urlencoded({ extended: true }));
+app.use(bodyParser.json());
+
+
+// =========================================================
+// CONNECT TO MONGODB
+// =========================================================
+
+mongoose.connect(
+    "mongodb://127.0.0.1:27017/StudentDB",
+    {
+        useNewUrlParser: true,
+        useUnifiedTopology: true
+    }
+)
+
+.then(() => {
+    console.log("MongoDB Connected Successfully");
+})
+
+.catch((err) => {
+    console.log(err);
+});
+
+
+// =========================================================
+// CREATE SCHEMA
+// =========================================================
+
+const studentSchema = new mongoose.Schema({
+
+    roll_no: Number,
+
+    name: String,
+
+    city: String,
+
+    marks: Number
+});
+
+
+// =========================================================
+// CREATE MODEL
+// =========================================================
+
+const Student = mongoose.model("Student", studentSchema);
+
+
+// =========================================================
+// HOME ROUTE
+// =========================================================
+
+app.get("/", (req, res) => {
+
+    res.send("MongoDB CRUD Operations Running");
+
+});
+
+
+// =========================================================
+// 1. INSERT / ADD DATA
+// =========================================================
+
+app.post("/add", async (req, res) => {
+
+    try {
+
+        const student = new Student({
+
+            roll_no: req.body.roll_no,
+
+            name: req.body.name,
+
+            city: req.body.city,
+
+            marks: req.body.marks
+        });
+
+        await student.save();
+
+        res.send("Student Record Added Successfully");
+
+    }
+
+    catch (err) {
+
+        res.send(err);
+
+    }
+
+});
+
+
+// =========================================================
+// 2. DISPLAY ALL RECORDS
+// =========================================================
+
+app.get("/students", async (req, res) => {
+
+    try {
+
+        const students = await Student.find();
+
+        res.json(students);
+
+    }
+
+    catch (err) {
+
+        res.send(err);
+
+    }
+
+});
+
+
+// =========================================================
+// 3. UPDATE RECORD
+// =========================================================
+
+app.put("/update/:roll_no", async (req, res) => {
+
+    try {
+
+        await Student.updateOne(
+
+            { roll_no: req.params.roll_no },
+
+            {
+                $set: {
+
+                    name: req.body.name,
+
+                    city: req.body.city,
+
+                    marks: req.body.marks
+                }
+            }
+        );
+
+        res.send("Student Record Updated Successfully");
+
+    }
+
+    catch (err) {
+
+        res.send(err);
+
+    }
+
+});
+
+
+// =========================================================
+// 4. DELETE RECORD
+// =========================================================
+
+app.delete("/delete/:roll_no", async (req, res) => {
+
+    try {
+
+        await Student.deleteOne({
+
+            roll_no: req.params.roll_no
+        });
+
+        res.send("Student Record Deleted Successfully");
+
+    }
+
+    catch (err) {
+
+        res.send(err);
+
+    }
+
+});
+
+
+// =========================================================
+// SERVER
+// =========================================================
+
+app.listen(3000, () => {
+
+    console.log("Server Running on Port 3000");
+
+});
+
+
+// =========================================================
+// HOW TO RUN
+// =========================================================
+
+// 1. Start MongoDB Server
+
+// mongod
+
+// 2. Run Node Application
+
+// node app.js
+
+
+// =========================================================
+// TESTING USING POSTMAN
+// =========================================================
+
+
+// ---------------------------------------------------------
+// ADD STUDENT
+// ---------------------------------------------------------
+
+// METHOD : POST
+
+// URL :
+
+// http://localhost:3000/add
+
+// BODY (JSON)
+
+// {
+//     "roll_no": 1,
+//     "name": "Aryan",
+//     "city": "Mumbai",
+//     "marks": 85
+// }
+
+
+// ---------------------------------------------------------
+// DISPLAY STUDENTS
+// ---------------------------------------------------------
+
+// METHOD : GET
+
+// URL :
+
+// http://localhost:3000/students
+
+
+// ---------------------------------------------------------
+// UPDATE STUDENT
+// ---------------------------------------------------------
+
+// METHOD : PUT
+
+// URL :
+
+// http://localhost:3000/update/1
+
+// BODY (JSON)
+
+// {
+//     "name": "Aryan Patil",
+//     "city": "Pune",
+//     "marks": 90
+// }
+
+
+// ---------------------------------------------------------
+// DELETE STUDENT
+// ---------------------------------------------------------
+
+// METHOD : DELETE
+
+// URL :
+
+// http://localhost:3000/delete/1
+
+
+// =========================================================
+// END OF PROGRAM
+// =========================================================

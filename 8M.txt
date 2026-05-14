@@ -1,0 +1,246 @@
+// =========================================================
+// ASSIGNMENT : MongoDB CRUD Operations
+// ARTICLES COLLECTION
+// =========================================================
+
+// =========================================================
+// 1. CREATE / USE DATABASE
+// =========================================================
+
+use ArticleDB
+
+
+// =========================================================
+// 2. INSERT DOCUMENTS
+// =========================================================
+
+db.articles.insertMany([
+{
+    Title : "C",
+    Content : "Procedural language",
+    Author : "Yashwant Kanetkar",
+    Author_age : 25,
+    DOP : ISODate("2016-05-13T00:00:00Z"),
+    Category : "IT",
+
+    Comment : [
+        {
+            Name : "Sandesh",
+            Remarks : "Very Good"
+        },
+        {
+            Name : "Ravi",
+            Remarks : "Nice"
+        }
+    ]
+},
+
+{
+    Title : "Java",
+    Content : "Object Oriented Programming",
+    Author : "Sharma",
+    Author_age : 30,
+    DOP : ISODate("2018-03-21T00:00:00Z"),
+    Category : "Programming",
+
+    Comment : [
+        {
+            Name : "Aryan",
+            Remarks : "Excellent"
+        },
+        {
+            Name : "Bob",
+            Remarks : "Helpful"
+        }
+    ]
+},
+
+{
+    Title : "Python",
+    Content : "Easy and Powerful Language",
+    Author : "Rahul",
+    Author_age : 17,
+    DOP : ISODate("2020-01-10T00:00:00Z"),
+    Category : "IT",
+
+    Comment : [
+        {
+            Name : "Kiran",
+            Remarks : "Easy to Learn"
+        }
+    ]
+}
+])
+
+
+// =========================================================
+// 3. DISPLAY ALL DOCUMENTS
+// =========================================================
+
+db.articles.find().pretty()
+
+
+// =========================================================
+// 4. DISPLAY FIRST DOCUMENT IN COLLECTION
+// =========================================================
+
+db.articles.findOne()
+
+
+// =========================================================
+// 5. DISPLAY FIRST DOCUMENT OF AUTHOR "Sharma"
+// =========================================================
+
+db.articles.findOne(
+    { Author : "Sharma" }
+)
+
+
+// =========================================================
+// 6. MODIFY COMMENT OF CERTAIN PERSON
+// Change Ravi's comment on article "C"
+// =========================================================
+
+db.articles.updateOne(
+    {
+        Title : "C",
+        "Comment.Name" : "Ravi"
+    },
+
+    {
+        $set : {
+            "Comment.$.Remarks" : "Excellent Book"
+        }
+    }
+)
+
+
+// =========================================================
+// 7. INSERT RECORD USING save() WITHOUT OBJECTID
+// =========================================================
+
+db.articles.save(
+{
+    Title : "DBMS",
+    Content : "Database Management System",
+    Author : "Navathe",
+    Author_age : 45,
+    DOP : ISODate("2019-07-11T00:00:00Z"),
+    Category : "Database",
+
+    Comment : [
+        {
+            Name : "Peter",
+            Remarks : "Informative"
+        }
+    ]
+}
+)
+
+
+// =========================================================
+// 8. INSERT RECORD USING save() WITH OBJECTID
+// =========================================================
+
+db.articles.save(
+{
+    _id : ObjectId(),
+
+    Title : "CN",
+    Content : "Computer Networks",
+    Author : "Forouzan",
+    Author_age : 50,
+    DOP : ISODate("2017-09-15T00:00:00Z"),
+    Category : "Networking",
+
+    Comment : [
+        {
+            Name : "Sam",
+            Remarks : "Useful"
+        }
+    ]
+}
+)
+
+
+// =========================================================
+// 9. UPDATE COLLECTION USING save()
+// =========================================================
+
+// First fetch a document
+
+var art = db.articles.findOne({ Title : "Java" })
+
+// Modify value
+
+art.Category = "Advanced Programming"
+
+// Save updated document
+
+db.articles.save(art)
+
+
+// =========================================================
+// 10. ADD ONE MORE COMMENT FOR PARTICULAR TITLE
+// =========================================================
+
+db.articles.updateOne(
+    {
+        Title : "C"
+    },
+
+    {
+        $push : {
+            Comment : {
+                Name : "Neha",
+                Remarks : "Very Helpful"
+            }
+        }
+    }
+)
+
+
+// =========================================================
+// 11. DELETE DOCUMENTS WHERE AUTHOR AGE < 18
+// =========================================================
+
+db.articles.deleteMany(
+{
+    Author_age : { $lt : 18 }
+}
+)
+
+
+// =========================================================
+// 12. DISPLAY ALL DOCUMENTS
+// =========================================================
+
+db.articles.find().pretty()
+
+
+// =========================================================
+// 13. REMOVE ALL DOCUMENTS FROM COLLECTION
+// =========================================================
+
+db.articles.deleteMany({})
+
+
+// =========================================================
+// 14. DISPLAY EMPTY COLLECTION
+// =========================================================
+
+db.articles.find().pretty()
+
+
+// =========================================================
+// 15. DELETE/DROP ENTIRE COLLECTION
+// =========================================================
+
+db.articles.drop()
+
+
+// =========================================================
+// 16. SHOW COLLECTIONS
+// =========================================================
+
+show collections

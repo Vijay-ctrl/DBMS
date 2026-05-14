@@ -1,0 +1,293 @@
+-- =====================================================
+-- ASSIGNMENT NO. 2A
+-- UNIVERSITY DATABASE
+-- =====================================================
+
+-- Create Database
+CREATE DATABASE IF NOT EXISTS University245;
+USE University245;
+
+-- =====================================================
+-- 1. Department Table
+-- =====================================================
+
+CREATE TABLE Department(
+    dept_no INT PRIMARY KEY,
+    dept_name VARCHAR(15) UNIQUE,
+    bldg_name VARCHAR(15)
+);
+
+DESC Department;
+
+-- =====================================================
+-- 2. Instructor Table
+-- =====================================================
+
+CREATE TABLE instructor(
+    ins_id INT PRIMARY KEY,
+    ins_name VARCHAR(15) NOT NULL,
+    dept_no INT,
+    salary INT,
+    mob_no VARCHAR(15) UNIQUE,
+    FOREIGN KEY(dept_no) REFERENCES Department(dept_no)
+);
+
+DESC instructor;
+
+-- =====================================================
+-- 3. Course Table
+-- =====================================================
+
+CREATE TABLE coursetable(
+    course_id INT PRIMARY KEY,
+    title VARCHAR(20),
+    dept_no INT,
+    credits INT,
+    FOREIGN KEY(dept_no) REFERENCES Department(dept_no)
+);
+
+DESC coursetable;
+
+-- =====================================================
+-- 4. Teachers Table
+-- =====================================================
+
+CREATE TABLE teachers(
+    teacher_id INT,
+    course_id INT,
+    semester INT,
+    year YEAR,
+    
+    FOREIGN KEY(teacher_id)
+    REFERENCES instructor(ins_id),
+
+    FOREIGN KEY(course_id)
+    REFERENCES coursetable(course_id)
+);
+
+DESC teachers;
+
+-- =====================================================
+-- INSERT SAMPLE DATA
+-- =====================================================
+
+INSERT INTO Department
+VALUES
+(1,'comp','A'),
+(2,'mech','B'),
+(3,'IT','C');
+
+INSERT INTO instructor
+VALUES
+(1,'A',1,10000,'10020'),
+(2,'B',2,12000,'11220'),
+(3,'C',3,10500,'11020');
+
+INSERT INTO coursetable
+VALUES
+(101,'DBMS',1,4),
+(102,'TOC',3,3),
+(103,'Thermo',2,4);
+
+INSERT INTO teachers
+VALUES
+(1,101,5,2025),
+(2,103,4,2025),
+(3,102,5,2025);
+
+-- =====================================================
+-- 5. Add Budget Column
+-- =====================================================
+
+ALTER TABLE Department
+ADD budget INT;
+
+SELECT * FROM Department;
+
+-- =====================================================
+-- 6. Create View Without Salary
+-- =====================================================
+
+CREATE VIEW inst_view AS
+SELECT ins_id, ins_name, dept_no, mob_no
+FROM instructor;
+
+SELECT * FROM inst_view;
+
+-- =====================================================
+-- 7. Insert Record Using View
+-- =====================================================
+
+INSERT INTO Department
+VALUES(4,'Elect','D',NULL);
+
+INSERT INTO inst_view
+VALUES(4,'D',4,'12000');
+
+SELECT * FROM inst_view;
+
+-- =====================================================
+-- 8. Update Department Number Using View
+-- =====================================================
+
+UPDATE inst_view
+SET dept_no = 2
+WHERE ins_id = 4;
+
+SELECT * FROM inst_view;
+
+-- =====================================================
+-- 9. Delete Record Using View
+-- =====================================================
+
+DELETE FROM inst_view
+WHERE ins_id = 4;
+
+SELECT * FROM inst_view;
+
+-- =====================================================
+-- 10. Delete View
+-- =====================================================
+
+DROP VIEW inst_view;
+
+-- =====================================================
+-- 11. Remove Budget Column
+-- =====================================================
+
+ALTER TABLE Department
+DROP COLUMN budget;
+
+SELECT * FROM Department;
+
+-- =====================================================
+-- 12. Create View With Instructor Name,
+-- Department Name and Salary
+-- =====================================================
+
+CREATE VIEW newview1 AS
+SELECT i.ins_name,
+       d.dept_name,
+       i.salary
+FROM instructor i
+JOIN Department d
+ON i.dept_no = d.dept_no;
+
+SELECT * FROM newview1;
+
+-- =====================================================
+-- 13. Update Salary
+-- =====================================================
+
+UPDATE instructor
+SET salary = 11000
+WHERE ins_name = 'C';
+
+SELECT * FROM instructor;
+
+-- =====================================================
+-- 14. Remove Unique Index
+-- =====================================================
+
+ALTER TABLE instructor
+DROP INDEX mob_no;
+
+DESC instructor;
+
+-- =====================================================
+-- 15. Create View Showing Instructor Name
+-- and Course Title
+-- =====================================================
+
+CREATE VIEW newview2 AS
+SELECT i.ins_name,
+       c.title
+FROM instructor i
+JOIN coursetable c
+ON i.dept_no = c.dept_no;
+
+SELECT * FROM newview2;
+
+-- =====================================================
+-- 16. Drop Foreign Key
+-- =====================================================
+
+SHOW CREATE TABLE instructor;
+
+ALTER TABLE instructor
+DROP FOREIGN KEY instructor_ibfk_1;
+
+-- =====================================================
+-- 17. Drop Primary Key From Department
+-- =====================================================
+
+ALTER TABLE Department
+DROP PRIMARY KEY;
+
+DESC Department;
+
+-- =====================================================
+-- 18. Add Primary Key Again
+-- =====================================================
+
+ALTER TABLE Department
+ADD PRIMARY KEY(dept_no);
+
+-- =====================================================
+-- 19. Student Table
+-- =====================================================
+
+CREATE TABLE Student(
+    stud_id INT AUTO_INCREMENT PRIMARY KEY,
+    stud_name VARCHAR(10),
+    dept_no INT,
+    DOB DATE,
+
+    FOREIGN KEY(dept_no)
+    REFERENCES Department(dept_no)
+);
+
+DESC Student;
+
+-- =====================================================
+-- 20. Insert Student Records
+-- =====================================================
+
+INSERT INTO Student(stud_name, dept_no, DOB)
+VALUES
+('AB',1,'1997-04-12'),
+('CD',3,'1996-06-12'),
+('EF',2,'1998-09-25');
+
+SELECT * FROM Student;
+
+-- =====================================================
+-- 21. Change AUTO_INCREMENT Value
+-- =====================================================
+
+ALTER TABLE Student
+AUTO_INCREMENT = 5;
+
+INSERT INTO Student(stud_name, dept_no, DOB)
+VALUES('GH',2,'1995-09-25');
+
+SELECT * FROM Student;
+
+-- =====================================================
+-- 22. Create View For Computer Department
+-- Teachers Teaching In 5th Semester
+-- =====================================================
+
+CREATE VIEW new1 AS
+SELECT d.dept_name,
+       t.semester,
+       i.ins_name
+FROM Department d
+JOIN instructor i
+ON i.dept_no = d.dept_no
+JOIN teachers t
+ON i.ins_id = t.teacher_id
+WHERE d.dept_name = 'comp'
+AND t.semester = 5;
+
+SELECT * FROM new1;

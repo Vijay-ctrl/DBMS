@@ -1,0 +1,281 @@
+// =========================================================
+// ASSIGNMENT : MAP REDUCE OPERATIONS IN MONGODB
+// ORDERS COLLECTION
+// =========================================================
+
+
+// =========================================================
+// 1. CREATE / USE DATABASE
+// =========================================================
+
+use OrderDB
+
+
+// =========================================================
+// 2. CREATE ORDERS COLLECTION
+// =========================================================
+
+db.orders.insertMany([
+
+{
+    _id : 1,
+
+    cust_id : "Ant O. Knee",
+
+    ord_date : new Date("2020-03-01"),
+
+    price : 25,
+
+    items : [
+        {
+            sku : "oranges",
+            qty : 5,
+            price : 2.5
+        },
+
+        {
+            sku : "apples",
+            qty : 5,
+            price : 2.5
+        }
+    ],
+
+    status : "A"
+},
+
+{
+    _id : 2,
+
+    cust_id : "Ant O. Knee",
+
+    ord_date : new Date("2020-03-08"),
+
+    price : 70,
+
+    items : [
+        {
+            sku : "oranges",
+            qty : 8,
+            price : 2.5
+        },
+
+        {
+            sku : "chocolates",
+            qty : 5,
+            price : 10
+        }
+    ],
+
+    status : "D"
+},
+
+{
+    _id : 3,
+
+    cust_id : "Aryan",
+
+    ord_date : new Date("2020-03-10"),
+
+    price : 40,
+
+    items : [
+        {
+            sku : "biscuits",
+            qty : 4,
+            price : 5
+        },
+
+        {
+            sku : "milk",
+            qty : 2,
+            price : 10
+        }
+    ],
+
+    status : "P"
+},
+
+{
+    _id : 4,
+
+    cust_id : "Bob",
+
+    ord_date : new Date("2020-03-12"),
+
+    price : 100,
+
+    items : [
+        {
+            sku : "laptop",
+            qty : 1,
+            price : 100
+        }
+    ],
+
+    status : "D"
+},
+
+{
+    _id : 5,
+
+    cust_id : "Aryan",
+
+    ord_date : new Date("2020-03-15"),
+
+    price : 60,
+
+    items : [
+        {
+            sku : "mouse",
+            qty : 2,
+            price : 20
+        },
+
+        {
+            sku : "keyboard",
+            qty : 1,
+            price : 20
+        }
+    ],
+
+    status : "P"
+}
+
+])
+
+
+// =========================================================
+// DISPLAY DOCUMENTS
+// =========================================================
+
+db.orders.find().pretty()
+
+
+// =========================================================
+// I. DISPLAY TOTAL PRICE PER CUSTOMER
+// =========================================================
+
+var mapFunction1 = function () {
+    emit(this.cust_id, this.price);
+};
+
+var reduceFunction1 = function (key, values) {
+    return Array.sum(values);
+};
+
+db.orders.mapReduce(
+    mapFunction1,
+    reduceFunction1,
+    {
+        out : "TotalPricePerCustomer"
+    }
+)
+
+
+// =========================================================
+// DISPLAY RESULT
+// =========================================================
+
+db.TotalPricePerCustomer.find().pretty()
+
+
+// =========================================================
+// II. DISPLAY TOTAL PRICE PER CUSTOMER
+// HAVING STATUS = "D"
+// =========================================================
+
+var mapFunction2 = function () {
+
+    if (this.status == "D") {
+        emit(this.cust_id, this.price);
+    }
+
+};
+
+var reduceFunction2 = function (key, values) {
+    return Array.sum(values);
+};
+
+db.orders.mapReduce(
+    mapFunction2,
+    reduceFunction2,
+    {
+        out : "DeliveredOrdersTotal"
+    }
+)
+
+
+// =========================================================
+// DISPLAY RESULT
+// =========================================================
+
+db.DeliveredOrdersTotal.find().pretty()
+
+
+// =========================================================
+// III. DISPLAY TOTAL PRICE FOR STATUS = "P"
+// =========================================================
+
+var mapFunction3 = function () {
+
+    if (this.status == "P") {
+        emit("PendingTotal", this.price);
+    }
+
+};
+
+var reduceFunction3 = function (key, values) {
+    return Array.sum(values);
+};
+
+db.orders.mapReduce(
+    mapFunction3,
+    reduceFunction3,
+    {
+        out : "PendingPriceTotal"
+    }
+)
+
+
+// =========================================================
+// DISPLAY RESULT
+// =========================================================
+
+db.PendingPriceTotal.find().pretty()
+
+
+// =========================================================
+// IV. FIND COUNT OF ALL KEYS IN ORDERS COLLECTION
+// =========================================================
+
+var mapFunction4 = function () {
+
+    for (var key in this) {
+        emit(key, 1);
+    }
+
+};
+
+var reduceFunction4 = function (key, values) {
+    return Array.sum(values);
+};
+
+db.orders.mapReduce(
+    mapFunction4,
+    reduceFunction4,
+    {
+        out : "KeyCount"
+    }
+)
+
+
+// =========================================================
+// DISPLAY RESULT
+// =========================================================
+
+db.KeyCount.find().pretty()
+
+
+// =========================================================
+// END OF ASSIGNMENT
+// =========================================================
